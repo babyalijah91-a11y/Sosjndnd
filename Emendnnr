@@ -1,0 +1,122 @@
+-- DRAGGABLE GUI + AUTO KICK SCRIPT
+-- COLORFUL MOBILE VERSION
+
+-- // GUI CREATION
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ResetOnSpawn = false
+
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 220, 0, 130)
+Frame.Position = UDim2.new(0.35, 0, 0.3, 0)
+Frame.BackgroundColor3 = Color3.fromRGB(255, 90, 90)
+Frame.BorderSizePixel = 0
+Frame.Active = true
+Frame.Draggable = true
+Frame.Parent = ScreenGui
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.BackgroundColor3 = Color3.fromRGB(255, 60, 60)
+Title.Text = "AUTO KICK"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextScaled = true
+Title.Parent = Frame
+
+local Status = Instance.new("TextLabel")
+Status.Size = UDim2.new(1, 0, 0, 30)
+Status.Position = UDim2.new(0, 0, 0.32, 0)
+Status.BackgroundTransparency = 1
+Status.Text = "Status: OFF"
+Status.TextColor3 = Color3.fromRGB(255, 255, 255)
+Status.TextScaled = true
+Status.Parent = Frame
+
+local EnableBtn = Instance.new("TextButton")
+EnableBtn.Size = UDim2.new(0.45, 0, 0.3, 0)
+EnableBtn.Position = UDim2.new(0.05, 0, 0.63, 0)
+EnableBtn.BackgroundColor3 = Color3.fromRGB(70, 255, 70)
+EnableBtn.Text = "ENABLE"
+EnableBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+EnableBtn.TextScaled = true
+EnableBtn.Parent = Frame
+
+local DisableBtn = Instance.new("TextButton")
+DisableBtn.Size = UDim2.new(0.45, 0, 0.3, 0)
+DisableBtn.Position = UDim2.new(0.5, 0, 0.63, 0)
+DisableBtn.BackgroundColor3 = Color3.fromRGB(255, 70, 70)
+DisableBtn.Text = "DISABLE"
+DisableBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+DisableBtn.TextScaled = true
+DisableBtn.Parent = Frame
+
+
+-- // AUTO-KICK CODE
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local autoKick = false
+local myBase = nil
+local zonePart = nil
+
+-- FIND YOUR BASE AUTOMATICALLY
+local function DetectBase()
+    for _, base in ipairs(workspace:GetChildren()) do
+        if base:FindFirstChild("Owner") then
+            if base.Owner.Value == LocalPlayer then
+                return base
+            end
+        end
+    end
+    return nil
+end
+
+-- ENABLE AUTO KICK
+local function StartKickLoop()
+    RunService.Heartbeat:Connect(function()
+        if not autoKick or not zonePart then return end
+
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                local pos = plr.Character.HumanoidRootPart.Position
+
+                local min = zonePart.Position - (zonePart.Size / 2)
+                local max = zonePart.Position + (zonePart.Size / 2)
+
+                if pos.X > min.X and pos.X < max.X
+                    and pos.Y > min.Y and pos.Y < max.Y
+                    and pos.Z > min.Z and pos.Z < max.Z then
+
+                    LocalPlayer:Kick("Someone entered your base.")
+                end
+            end
+        end
+    end)
+end
+
+
+-- BUTTONS
+EnableBtn.MouseButton1Click:Connect(function()
+    myBase = DetectBase()
+
+    if not myBase then
+        Status.Text = "Base NOT found"
+        return
+    end
+
+    zonePart = myBase:FindFirstChild("BaseZone") or myBase:FindFirstChildWhichIsA("Part")
+
+    if not zonePart then
+        Status.Text = "Zone missing"
+        return
+    end
+
+    autoKick = true
+    Status.Text = "Status: ON"
+    StartKickLoop()
+end)
+
+DisableBtn.MouseButton1Click:Connect(function()
+    autoKick = false
+    Status.Text = "Status: OFF"
+end)
